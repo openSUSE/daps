@@ -120,7 +120,11 @@ def check_wellformedness(xmlfile: str, xinclude: bool = True) -> int:
     log.addHandler(ch)
     #
     etree.use_global_python_log(etree.PyErrorLog(xmlfile, log))
-    xmlparser = etree.XMLParser(collect_ids=False)
+    # lxml 6.1.3 no longer loads external parameter entities
+    # unless external entity parsing is enabled. The DocBook sources used
+    # here declare their entities through the external entity-decl.ent
+    # parameter entity, so enable it explicitly.
+    xmlparser = etree.XMLParser(collect_ids=False, resolve_entities=True)
 
     try:
         tree = etree.parse(xmlfile, parser=xmlparser)
