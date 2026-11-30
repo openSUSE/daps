@@ -382,14 +382,13 @@ endif
 #
 
 ifeq "$(strip $(IS_ASSEMBLY))" "assembly"
-  LL         ?= $(ASSEMBLY_LANG)
-  LANGSTRING := _$(ASSEMBLY_LANG)
+  XMLLANG ?= $(shell $(XSLTPROC) --stylesheet $(STYLELANG) --file $(ASSEMBLY_MAIN) $(XSLTPROCESSOR) | tr - _ 2>/dev/null)
 else
   XMLLANG ?= $(shell $(XSLTPROC) --stylesheet $(STYLELANG) --file $(MAIN) $(XSLTPROCESSOR) | tr - _ 2>/dev/null)
-  ifneq "$(strip $(XMLLANG))" ""
-    LL ?= $(shell tr '[:upper:]' '[:lower:]' <<< $(XMLLANG) 2>/dev/null)
-    LANGSTRING   := _$(XMLLANG)
-  endif
+endif
+ifneq "$(strip $(XMLLANG))" ""
+  LL ?= $(shell tr '[:upper:]' '[:lower:]' <<< $(XMLLANG) 2>/dev/null)
+  LANGSTRING   := _$(XMLLANG)
 endif
 
 #-----
