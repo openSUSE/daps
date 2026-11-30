@@ -82,7 +82,6 @@ HTML / SINGLE-HTML\n\
 HTML_DIR  = $(HTML_DIR)\n\
 HTML_CSS  = $(HTML_CSS)\n\
 STYLEHTML = $(STYLEHTML)\n\
-META       = $(META)\n\
 \n\
 Man pages\n\
 ---------\n\
@@ -95,7 +94,6 @@ FOFILE     = $(FOFILE)\n\
 FORMATTER  = $(FORMATTER)\n\
 PDF_RESULT = $(PDF_RESULT)\n\
 STYLEFO    = $(STYLEFO)\n\
-META       = $(META)\n\
 \n\
 Webhelp\n\
 -------\n\

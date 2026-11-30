@@ -192,7 +192,7 @@ ifneq "$(HTML_EXTRA_DIR)" ""
 endif
 html: $(HTML_RESULT)
   ifeq "$(TARGET)" "html"
-	@ccecho "result" "$(RESULT_NAME) book built with REMARKS=$(REMARKS), DRAFT=$(DRAFT) and META=$(META):\n$(HTML_DIR)/"
+	@ccecho "result" "$(RESULT_NAME) book built with REMARKS=$(REMARKS) and DRAFT=$(DRAFT):\n$(HTML_DIR)/"
   endif
 
 #------------------------------------------------------------------------
@@ -268,9 +268,6 @@ copy_extra_dir: copy_static_images_html | $(HTML_DIR)
 # temporarily overwrite styleseet settings such as margins
 #
 
-ifdef METASTRING
-  $(HTML_RESULT): $(PROFILEDIR)/METAFILE
-endif
 $(HTML_RESULT): $(PROFILES) $(DOCFILES) validate
   ifeq "$(VERBOSITY)" "2"
 	@ccecho "info" "Creating HTML pages"
@@ -279,13 +276,13 @@ $(HTML_RESULT): $(PROFILES) $(DOCFILES) validate
     endif
   endif
   ifeq "$(HTMLSINGLE)" "1"
-	$(XSLTPROC) $(HTMLSTRINGS) $(ROOTSTRING) $(METASTRING) $(DAPSSTRINGS) \
+	$(XSLTPROC) $(HTMLSTRINGS) $(ROOTSTRING) $(DAPSSTRINGS) \
 	  $(XSLTPARAM) $(PARAMS) $(STRINGPARAMS) \
 	  --output $@ --xinclude --stylesheet $(STYLEHTML) \
 	  --file $(PROFILED_MAIN) $(XSLTPROCESSOR) $(DEVNULL) $(ERR_DEVNULL)
 	(cd $(HTML_DIR) && ln -sf $(notdir $@) index.html)
   else
-	$(XSLTPROC) $(HTMLSTRINGS) $(ROOTSTRING) $(METASTRING) $(DAPSSTRINGS) \
+	$(XSLTPROC) $(HTMLSTRINGS) $(ROOTSTRING) $(DAPSSTRINGS) \
 	  $(XSLTPARAM) $(PARAMS) $(STRINGPARAMS) \
           --xinclude --stylesheet $(STYLEHTML) \
 	  --file $(PROFILED_MAIN) $(XSLTPROCESSOR) $(DEVNULL) $(ERR_DEVNULL)

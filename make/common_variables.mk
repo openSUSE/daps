@@ -291,7 +291,7 @@ else
 endif
 
 # Add REMARK_STR to the docname if the build was called with --remarks
-# DRAFT_STR and META_STR do not affect profiling and are only relevant for
+# DRAFT_STR does not affect profiling and is only relevant for
 # HTML and PDF builds, so we will add it later
 #
 DOCNAME     := $(DOCNAME)$(REMARK_STR)

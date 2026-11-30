@@ -216,12 +216,6 @@ function parse_args {
                 export IS_LOCDROP=1
                 shift
                 ;;
-            --meta)
-                # html/pdf: display meta data in draft mode
-                # exported in init_env
-                META=1
-                shift
-                ;;
             --modified)
                 # getimages: show file modification times
                 # no need to export (not passed to make)
@@ -467,10 +461,9 @@ function init_env {
     # The DocBook stylesheets require a 0|1 for REMARKS, but
     # yes|no for DRAFT
     # In order not to add to that confusion we will accept 0|1|yes|no for
-    # all of them and export the correct value here. Since META falls
-    # into a similar category, we also handle it the same way.
+    # all of them and export the correct value here. 
     # We also need to reset the _STR variables that get added to the resulting
-    # filename here, when REMARKS, META or DRAFT has been disabled
+    # filename here, when REMARKS or DRAFT has been disabled
     #
     # DRAFT must be set to yes|no
     case "$DRAFT" in
@@ -493,18 +486,6 @@ function init_env {
             exit_on_error "Invalid value for REMARKS. Must be \"yes\" or \"no\""
             ;;
         esac
-
-    # META must be set to 1|0
-    # if enabled (set to 1) implies DRAFT mode
-    case "$META" in
-        1|yes)
-            export META=1 DRAFT="yes" ;;
-        0|no|"")
-            export META=0 ;;
-        *)
-            exit_on_error "Invalid value for META. Must be \"yes\" or \"no\""
-            ;;
-    esac
 
     # COLOR must be set to 1|0
     # if we are not in a terminal but rather in a pipe, script, etc.
@@ -559,7 +540,6 @@ function init_env {
     # Unset the strings last, because values for DRAFT or REMARKS
     # may have been altered in-between
     [[ "no" = "$DRAFT" ]] && unset DRAFT_STR
-    [[ 0 -eq $META ]] && unset META_STR
     [[ 0 -eq $REMARKS ]] && unset REMARK_STR
 
 }
@@ -1035,7 +1015,7 @@ function show_names {
     shift
 
     SHORT_OPTS="h"
-    LONG_OPTS="cropmarks,draft,formatter:,grayscale,help,meta,name:,remarks,rootid:,single"
+    LONG_OPTS="cropmarks,draft,formatter:,grayscale,help,name:,remarks,rootid:,single"
 
     parse_args "$SHORT_OPTS" "$LONG_OPTS" "$SUB_CMD" "$@"
     eval set -- "$P_REMAIN_ARGS"
@@ -1048,7 +1028,6 @@ function show_names {
                 [[ "pdf-name" = "$SUB_CMD" ]] && help_formatter
                 [[ "pdf-name" = "$SUB_CMD" ]] && help_grayscale_pdf
                 help_help
-                help_meta
                 help_name
                 help_remarks
                 help_rootid
@@ -1461,15 +1440,6 @@ function help_locdrop {
                               If set, will include the files manifest_*.txt
                               in the source tarball.
                               Default: off
-EOF
-}
-function help_meta {
-    cat <<EOF
-    --meta                    If set, prints additional status information
-                              (filename, maintainer and status) for each file.
-                              Implies draft mode.
-                              Default: off
-                              Does not work with AsciiDoc sources
 EOF
 }
 function help_modified {

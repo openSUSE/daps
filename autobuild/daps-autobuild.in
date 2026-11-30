@@ -128,8 +128,7 @@ section must only occur once, while the set section can occur multiple times.
  </general>
 
  <!;;;;;;;;;;;;;;;;;;;; A Set Section ;;;;;;;;;;;;;;;;;;; -->
- <set id="Unique ID" meta="0|1 (optional, default 0)"
-      remarks="0|1 (optional, default 0)"
+ <set id="Unique ID" remarks="0|1 (optional, default 0)"
       draft="0|1 (optional, default 0)">
   <dcfiles>Space-separated list of DC files. Mandatory.</dcfiles>
   <formats>
@@ -319,9 +318,6 @@ function run_daps {
     RUNDAPS="$RUNDAPS $SUBCMD --name $NAME"
     [[ -n $_DRAFT ]]        && RUNDAPS="$RUNDAPS --draft"
     [[ -n $_REMARKS ]]      && RUNDAPS="$RUNDAPS --remarks"
-    if [[ -n $_META ]]; then
-        [[ $SUBCMD = "html" || $SUBCMD = "pdf" ]] &&  RUNDAPS="$RUNDAPS --meta"
-    fi
 
     echo -n "  * Building $_FORMAT version of $DCFILE ... "
     RESULT="$($RUNDAPS)"
@@ -332,9 +328,6 @@ function run_daps {
         mkdir -p "$SYNCDIR_DC"
         [[ -n $_DRAFT ]]        && NAME_CMD_ARGS="$NAME_CMD_ARGS --draft"
         [[ -n $_REMARKS ]]      && NAME_CMD_ARGS="$NAME_CMD_ARGS --remarks"
-        if [[ -n $_META ]]; then
-            [[ $SUBCMD = "html" || $SUBCMD = "pdf" ]] &&  NAME_CMD_ARGS="$NAME_CMD_ARGS --meta"
-        fi
         NAME_CMD_ARGS="$NAME_CMD_ARGS 2>/dev/null"
         if [[ "pdf" = "$_FORMAT" ]]; then
             RESULT="$($DAPS_BASE_CMD pdf-name $NAME_CMD_ARGS)"
@@ -549,7 +542,6 @@ for SET in $SECTIONS; do
     _FB_STYLEROOT=""
     _FORMATS=""
     _LASTREV=""
-    _META=""
     _REMARKS=""
     _STYLEROOT=""
     _VCS=""
@@ -597,7 +589,6 @@ for SET in $SECTIONS; do
     _FB_STYLEROOT="$(read_config_value "$START_XPATH" "fb-styleroot")"
     _FORMATS="$(read_config_value "$START_XPATH" "formats")"
     _LASTREV="$(read_config_value "${START_XPATH}/vcs" "lastrev")"
-    _META="$(read_config_value "$START_XPATH" "@meta")"
     _REMARKS="$(read_config_value "$START_XPATH" "@remarks")"
     _STYLEROOT="$(read_config_value "$START_XPATH" "styleroot")"
     _VCS="$(read_config_value "${START_XPATH}/vcs" "@type")"

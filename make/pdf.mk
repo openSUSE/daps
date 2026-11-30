@@ -8,8 +8,6 @@
 # Please submit feedback or patches to
 # <fsundermeyer at opensuse dot org>
 #
-# fs 2012-10-10
-# TODO: --meta stuff not working in PDFs (Stlyesheet Issue??)
 
 # Draft mode can be enabled for HTML, so we need to add the
 # corresponding strings to the resulting filename
@@ -37,7 +35,7 @@ STYLE_ISINDEX  := $(DAPSROOT)/daps-xslt/common/search4index.xsl
 # Draft mode can be enabled for PDFs, so we need to add the
 # corresponding strings to the resulting filename
 #
-%DOCNAME := $(DOCNAME)$(DRAFT_STR)$(META_STR)
+%DOCNAME := $(DOCNAME)$(DRAFT_STR)
 
 INDEX   := $(shell $(XSLTPROC) --xinclude $(ROOTSTRING) --stylesheet $(STYLE_ISINDEX) --file $(MAIN) $(XSLTPROCESSOR) 2>/dev/null)
 
@@ -149,7 +147,7 @@ endif
 	pdfinfo $(PDF_RESULT) > /dev/null 2>&1 || ( ccecho "error" "PDF $(PDF_RESULT) has a size of 0 bytes"; false )
   endif
   ifeq "$(TARGET)" "pdf"
-	@ccecho "result" "PDF book built with REMARKS=$(REMARKS), DRAFT=$(DRAFT) and META=$(META):\n$<"
+	@ccecho "result" "PDF book built with REMARKS=$(REMARKS) and DRAFT=$(DRAFT):\n$<"
   endif
 
 #--------------
@@ -160,9 +158,6 @@ endif
 # in the stylesheets (which is the case in the DocBook stylesheets)
 #
 $(FOFILE): | $(TMP_DIR)
-ifdef METASTRING
-  $(FOFILE): $(PROFILEDIR)/METAFILE
-endif
 ifeq "$(INDEX)" "Yes"
   $(FOFILE): $(PROFILEDIR)/$(DOCNAME).ind
 endif
@@ -170,7 +165,7 @@ $(FOFILE): $(PROFILES) $(DOCFILES) $(STYLEFO) validate
   ifeq "$(VERBOSITY)" "2"
 	@ccecho "info"  "   Creating fo-file..."
   endif
-	  $(XSLTPROC) --xinclude $(FOSTRINGS) $(ROOTSTRING) $(METASTRING) \
+	  $(XSLTPROC) --xinclude $(FOSTRINGS) $(ROOTSTRING) \
 	    $(INDEXSTRING)$(DAPSSTRINGS) $(XSLTPARAM) $(PARAMS) \
 	    $(STRINGPARAMS) --output $(FOFILE) --stylesheet $(STYLEFO) \
 	    --file $(PROFILED_MAIN) $(XSLTPROCESSOR) $(DEVNULL) \
