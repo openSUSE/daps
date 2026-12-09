@@ -444,24 +444,25 @@ _TREE_IS_NEW := $(shell if [[ "$(_TREE_TEST)" = "$(_TREE_VERSION_SORT)" ]]; then
 # is exceeded causing an "argument list too long" error.
 # Workaround: writing the list into a file using make's $(file) funktion
 # and then read from the file
-
-_TMP_FILELIST=/tmp/$(mktemp -u XXXXXXXXXX).txt
-
 define print_list
+  $(eval _TMP_FILELIST := $(shell mktemp /tmp/daps-filelist.XXXXXXXXXX))
+  $(if $(_TMP_FILELIST),,$(error Could not create temporary file))
   $(file > $(_TMP_FILELIST),$(sort $(1)))
-  @if  [[ 1 -eq "$(strip $(GRAPH_OUTPUT))" ]]; then \
+  @set -e; \
+  set -o pipefail; \
+  trap 'rm -f "$(_TMP_FILELIST)"' EXIT; \
+  if [[ 1 -eq "$(strip $(GRAPH_OUTPUT))" ]]; then \
     if [[ "yes" == $(_TREE_IS_NEW) ]]; then \
-      tr ' ' '\n' < $(_TMP_FILELIST) | sed 's|^$(PRJ_DIR)/||' | tree --fromfile --noreport; \
+      tr ' ' '\n' < "$(_TMP_FILELIST)" | sed 's|^$(PRJ_DIR)/||' | tree --fromfile --noreport; \
     else \
-      tr ' ' '\n' < $(_TMP_FILELIST); \
+      tr ' ' '\n' < "$(_TMP_FILELIST)"; \
       ccecho "error" "Your version of 'tree' is too old, cannot produce graph output."; \
     fi \
   elif [[ -t 0 || 1 -eq "$(strip $(PRETTY_OUTPUT))" ]]; then \
-    tr ' ' '\n' < $(_TMP_FILELIST); \
+    tr ' ' '\n' < "$(_TMP_FILELIST)"; \
   else \
-    cat $(_TMP_FILELIST); \
-  fi; \
-  rm -f $(_TMP_FILELIST)
+    cat "$(_TMP_FILELIST)"; \
+  fi
 endef
 #-----
 # define ccecho that is only displayed when the output

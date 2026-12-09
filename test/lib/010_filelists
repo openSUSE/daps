@@ -269,5 +269,161 @@ function test_filelistsImagesMissing () {
 	"$?"    
 }
 
+#--------------------------------
+# * Do concurrent filelist operations return independent results?
+
+function test_filelistsConcurrent () {
+    local _TEST_DIR _PID_A _PID_B _STATUS_A _STATUS_B _REAL_CAT
+
+    _REAL_CAT=$(command -v cat) || {
+        fail "Could not locate cat executable."
+        return
+    }
+
+    make_tempdir _TEST_DIR
+
+    mkdir -p "$_TEST_DIR/bin"
+
+    cat > "$_TEST_DIR/Makefile" <<'EOF'
+BOOK := regression
+BUILD_DIR := $(TEST_DIR)/build
+PRJ_DIR := $(TEST_DIR)
+SRC_DIR := $(PRJ_DIR)
+MAIN := test.xml
+XSLTPROCESSOR := xsltproc
+GRAPH_OUTPUT := 0
+PRETTY_OUTPUT := 0
+XMLLANG := en
+
+include $(DAPS_ROOT)/make/common_variables.mk
+
+.RECIPEPREFIX := >
+.PHONY: test-list
+
+test-list:
+>$(call print_list,$(TEST_FILES))
+EOF
+
+    cat > "$_TEST_DIR/bin/cat" <<'EOF'
+#!/bin/bash
+
+if [[ $# -eq 1 && "$1" == /tmp/* ]]; then
+    touch "$BARRIER_DIR/$PROCESS_ID.ready"
+
+    for ((i=0; i<200; i++)); do
+        if [[ -f "$BARRIER_DIR/A.ready" &&
+              -f "$BARRIER_DIR/B.ready" ]]; then
+            exec "$REAL_CAT" "$@"
+        fi
+        sleep 0.05
+    done
+
+    echo "Synchronization timeout" >&2
+    exit 1
+fi
+
+exec "$REAL_CAT" "$@"
+EOF
+
+    chmod +x "$_TEST_DIR/bin/cat"
+
+    PATH="$_TEST_DIR/bin:$PATH" REAL_CAT="$_REAL_CAT" \
+        BARRIER_DIR="$_TEST_DIR" PROCESS_ID=A \
+        make --no-print-directory \
+        -f "$_TEST_DIR/Makefile" \
+        DAPS_ROOT="$_DAPSROOT_ABS" \
+        TEST_DIR="$_TEST_DIR" \
+        TEST_FILES="alpha.xml beta.xml" \
+        test-list </dev/null \
+        > "$_TEST_DIR/A.out" 2> "$_TEST_DIR/A.err" &
+    _PID_A=$!
+
+    PATH="$_TEST_DIR/bin:$PATH" REAL_CAT="$_REAL_CAT" \
+        BARRIER_DIR="$_TEST_DIR" PROCESS_ID=B \
+        make --no-print-directory \
+        -f "$_TEST_DIR/Makefile" \
+        DAPS_ROOT="$_DAPSROOT_ABS" \
+        TEST_DIR="$_TEST_DIR" \
+        TEST_FILES="gamma.xml delta.xml" \
+        test-list </dev/null \
+        > "$_TEST_DIR/B.out" 2> "$_TEST_DIR/B.err" &
+    _PID_B=$!
+
+    wait "$_PID_A"
+    _STATUS_A=$?
+
+    wait "$_PID_B"
+    _STATUS_B=$?
+
+    assertEquals "Process A failed." 0 "$_STATUS_A"
+    assertEquals "Process B failed." 0 "$_STATUS_B"
+
+    assertTrue "Process A did not reach synchronization." \
+        "[ -f '$_TEST_DIR/A.ready' ]"
+
+    assertTrue "Process B did not reach synchronization." \
+        "[ -f '$_TEST_DIR/B.ready' ]"
+
+    assertEquals "Incorrect filelist from process A." \
+        "alpha.xml beta.xml" "$(cat "$_TEST_DIR/A.out")"
+
+    assertEquals "Incorrect filelist from process B." \
+        "delta.xml gamma.xml" "$(cat "$_TEST_DIR/B.out")"
+
+    assertNull "Unexpected errors from process A." \
+        "$(cat "$_TEST_DIR/A.err")"
+
+    assertNull "Unexpected errors from process B." \
+        "$(cat "$_TEST_DIR/B.err")"
+
+    # Verify that a failed filelist read propagates the error
+    # and removes the temporary file.
+    cat > "$_TEST_DIR/bin/cat" <<'EOF'
+#!/bin/bash
+
+if [[ $# -eq 1 && "$1" == /tmp/daps-filelist.* ]]; then
+    printf '%s\n' "$1" > "$FAILURE_DIR/filelist-path"
+    echo "Simulated filelist read failure" >&2
+    exit 1
+fi
+
+exec "$REAL_CAT" "$@"
+EOF
+
+    chmod +x "$_TEST_DIR/bin/cat"
+
+    local _FAILURE_STATUS _FILELIST_PATH
+
+    PATH="$_TEST_DIR/bin:$PATH" REAL_CAT="$_REAL_CAT" \
+        FAILURE_DIR="$_TEST_DIR" \
+        make --no-print-directory \
+        -f "$_TEST_DIR/Makefile" \
+        DAPS_ROOT="$_DAPSROOT_ABS" \
+        TEST_DIR="$_TEST_DIR" \
+        TEST_FILES="alpha.xml beta.xml" \
+        test-list </dev/null \
+        > "$_TEST_DIR/failure.out" \
+        2> "$_TEST_DIR/failure.err"
+
+    _FAILURE_STATUS=$?
+
+    assertNotEquals "Filelist read failure was ignored." \
+        0 "$_FAILURE_STATUS"
+
+    assertTrue "Expected read failure was not reported." \
+        "grep -q 'Simulated filelist read failure' '$_TEST_DIR/failure.err'"
+
+    if [[ -s "$_TEST_DIR/filelist-path" ]]; then
+        _FILELIST_PATH=$(cat "$_TEST_DIR/filelist-path")
+
+        assertFalse "Temporary file remained after read failure." \
+            "[ -e '$_FILELIST_PATH' ]"
+    else
+        fail "Simulated filelist read failure was not triggered."
+    fi
+
+    rm -rf -- "$_TEST_DIR"
+}
+
 # source shUnit2 test
 source $_SHUNIT2SRC
