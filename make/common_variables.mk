@@ -445,7 +445,7 @@ _TREE_IS_NEW := $(shell if [[ "$(_TREE_TEST)" = "$(_TREE_VERSION_SORT)" ]]; then
 # Workaround: writing the list into a file using make's $(file) funktion
 # and then read from the file
 
-_TMP_FILELIST=/tmp/$(mktemp -u XXXXXXXXXX).txt
+_TMP_FILELIST=$(shell mktemp -q /tmp/daps_filelist_XXXXXXXXXX.txt)
 
 define print_list
   $(file > $(_TMP_FILELIST),$(sort $(1)))
